@@ -20,6 +20,7 @@ impl<
         &mut self,
         ui: &mut egui::Ui,
         quick: impl FnOnce(&mut egui::Ui),
+        extension_panels: impl FnOnce(&mut egui::Ui),
     ) -> Action {
         let mut action = Action::None;
         ui.spacing_mut().item_spacing.y = 0.;
@@ -178,6 +179,7 @@ impl<
                 if create {
                     self.ask_to_create_keyword(None);
                 }
+                extension_panels(ui);
             });
         action
     }

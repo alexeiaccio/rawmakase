@@ -2304,20 +2304,42 @@ impl Editor {
                 // the selection.
                 let count = self.batch_target_count();
                 self.sync_library_ui();
-                let presets = &mut self.core.presets;
+                let core = &mut *self.core;
+                let presets = &mut core.presets;
+                let extensions = &mut core.extensions;
+                let library = core.library.as_deref_mut();
+                let library_ui = self.library_ui.as_deref_mut();
                 let mut quick = None;
-                if let (Some(core), Some(lib_ui)) = (
-                    self.core.library.as_deref_mut(),
-                    self.library_ui.as_deref_mut(),
-                ) {
+                let mut panel_errors = Vec::new();
+                let mut panel_choose = None;
+                if let (Some(core), Some(lib_ui)) = (library, library_ui) {
                     let mut library = crate::app::library::LibraryHost { core, ui: lib_ui };
-                    action.then(library.info_panel(ui, |ui| {
-                        quick = crate::app::library::batch::quick_develop(ui, presets, count)
-                    }));
+                    action.then(library.info_panel(
+                        ui,
+                        |ui| {
+                            quick =
+                                crate::app::library::batch::quick_develop(ui, presets, count)
+                        },
+                        |ui| {
+                            crate::app::extensions::panels::place_panels_ui(
+                                ui,
+                                extensions,
+                                rawmakase_extensions::protocol::manifest::PanelPlace::Library,
+                                &mut |why| panel_errors.push(why),
+                                &mut |target| panel_choose = Some(target),
+                            );
+                        },
+                    ));
                 }
                 self.take_library_messages();
                 if let Some(request) = quick {
                     self.quick_develop_request(request);
+                }
+                for why in panel_errors {
+                    self.core.messages.fail(why);
+                }
+                if let Some(target) = panel_choose {
+                    self.extension_dialog(target);
                 }
             });
         action
@@ -3105,6 +3127,10 @@ impl Editor {
                 } else {
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.add_enabled_ui(enabled, |ui| self.with_peek(ui, |e, ui| e.controls(ui)));
+                        self.extension_place_panels(
+                            ui,
+                            rawmakase_extensions::protocol::manifest::PanelPlace::Develop,
+                        );
                     });
                 }
             });

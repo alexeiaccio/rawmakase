@@ -1,5 +1,6 @@
 //! Host-drawn panels: a program's control tree, drawn with the app's own
-//! widgets on its extension's page in Preferences.
+//! widgets on its extension's page in Preferences, in Develop's or the
+//! Library's right panel, or in a generator tool's drawer.
 //!
 //! The program returns the whole tree when a panel opens and after each
 //! change, and may push one with `panel-update`. A value the user is still
@@ -10,11 +11,13 @@
 //! replaces every draft. A validation error comes back as the control's
 //! `help`, drawn under it.
 use super::PanelView;
+use crate::app::extensions::{Host, PathTarget};
 use crate::app::preferences::hint;
 use crate::app::ui::theme;
 use crate::app::ui::widgets::form_row;
 use eframe::egui;
 use rawmakase_extensions::protocol::controls::{Control, ControlKind};
+use rawmakase_extensions::protocol::manifest::PanelPlace;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -99,6 +102,90 @@ fn row(ui: &mut egui::Ui, layout: Layout, label: &str, top: bool, add: impl FnOn
     match layout {
         Layout::Page => form_row(ui, label, add),
         Layout::Drawer => crate::app::ui::widgets::drawer_row(ui, label, top, add),
+    }
+}
+
+/// Extension `id`'s panel `panel` in `layout`: opened when it isn't, drawn
+/// from what its program last sent, and its actions sent to `fail` and
+/// `choose`.
+pub(in crate::app) fn panel_ui(
+    ui: &mut egui::Ui,
+    host: &mut Host,
+    id: &str,
+    panel: &str,
+    layout: Layout,
+    fail: &mut dyn FnMut(String),
+    choose: &mut dyn FnMut(PathTarget),
+) {
+    let opened = host.panel(id, panel).is_some_and(|v| v.opened);
+    if !opened && let Err(why) = host.open_panel(id, panel) {
+        hint(ui, &why);
+        return;
+    }
+    let Some(view) = host.panel_mut(id, panel) else {
+        return;
+    };
+    if let Some(error) = view.error.clone() {
+        hint(ui, &error);
+    }
+    if view.waiting && view.controls.is_empty() {
+        ui.spinner();
+    }
+    let actions = draw(ui, &format!("{id}/{panel}"), view, layout);
+    for action in actions {
+        let result = match action {
+            Action::Changed { control, value } => host.panel_changed(id, panel, &control, value),
+            Action::Clicked { control } => host.panel_clicked(id, panel, &control),
+            Action::Choose {
+                control,
+                folder,
+                extensions,
+            } => {
+                choose(PathTarget::Control {
+                    extension: id.to_string(),
+                    panel: panel.to_string(),
+                    control,
+                    folder,
+                    extensions,
+                });
+                Ok(())
+            }
+        };
+        if let Err(why) = result {
+            fail(why);
+        }
+    }
+}
+
+/// Every enabled extension's panels declared for `place`, each under its title
+/// as a section of the sidebar it is drawn in.
+pub(in crate::app) fn place_panels_ui(
+    ui: &mut egui::Ui,
+    host: &mut Host,
+    place: PanelPlace,
+    fail: &mut dyn FnMut(String),
+    choose: &mut dyn FnMut(PathTarget),
+) {
+    let panels: Vec<(String, String, String)> = host
+        .extensions()
+        .iter()
+        .filter(|e| e.enabled() && !e.failed && e.problem.is_none())
+        .flat_map(|e| {
+            let id = e.id().to_string();
+            e.manifest
+                .panels
+                .iter()
+                .filter(|p| p.place == place)
+                .map(move |p| (id.clone(), p.id.clone(), p.title.clone()))
+        })
+        .collect();
+    for (id, panel, title) in panels {
+        let host = &mut *host;
+        let fail = &mut *fail;
+        let choose = &mut *choose;
+        crate::app::ui::widgets::section(ui, &title, |ui| {
+            panel_ui(ui, host, &id, &panel, Layout::Drawer, fail, choose);
+        });
     }
 }
 

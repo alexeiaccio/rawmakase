@@ -230,7 +230,13 @@ impl Section {
     fn of(m: &rawmakase_extensions::Manifest) -> Vec<Section> {
         let mut out = Vec::new();
         let app_settings = m.extension.id == MCP;
-        if app_settings || !m.settings.is_empty() || !m.panels.is_empty() || !m.sources.is_empty() {
+        if app_settings
+            || !m.settings.is_empty()
+            || m.panels
+                .iter()
+                .any(|p| p.place == PanelPlace::Preferences)
+            || !m.sources.is_empty()
+        {
             out.push(Section::Settings);
         }
         if !m.commands.is_empty() {
@@ -1388,8 +1394,13 @@ impl Editor {
             }
             gap(ui);
         }
-        // A generator's panel is its tool's, in the drawer.
-        for panel in m.panels.iter().filter(|p| p.place != PanelPlace::Generator) {
+        // A generator's panel is its tool's, in the drawer; Develop and
+        // Library panels are drawn in their sidebars.
+        for panel in m
+            .panels
+            .iter()
+            .filter(|p| p.place == PanelPlace::Preferences)
+        {
             group(ui, &panel.title);
             if runs {
                 self.extension_panel_ui(ui, id, &panel.id, panels::Layout::Page);
@@ -1840,52 +1851,46 @@ impl Editor {
         panel: &str,
         layout: panels::Layout,
     ) {
-        let opened = self
-            .core
-            .extensions
-            .panel(id, panel)
-            .is_some_and(|v| v.opened);
-        if !opened && let Err(why) = self.core.extensions.open_panel(id, panel) {
-            hint(ui, &why);
-            return;
+        let mut errors = Vec::new();
+        let mut choose = None;
+        panels::panel_ui(
+            ui,
+            &mut self.core.extensions,
+            id,
+            panel,
+            layout,
+            &mut |why| errors.push(why),
+            &mut |target| choose = Some(target),
+        );
+        for why in errors {
+            self.core.messages.fail(why);
         }
-        let Some(view) = self.core.extensions.panel_mut(id, panel) else {
-            return;
-        };
-        if let Some(error) = view.error.clone() {
-            hint(ui, &error);
+        if let Some(target) = choose {
+            self.extension_dialog(target);
         }
-        if view.waiting && view.controls.is_empty() {
-            ui.spinner();
+    }
+
+    /// Draws every enabled extension's panels declared for `place`, as
+    /// sections of the sidebar `ui` belongs to.
+    pub(in crate::app) fn extension_place_panels(
+        &mut self,
+        ui: &mut egui::Ui,
+        place: rawmakase_extensions::protocol::manifest::PanelPlace,
+    ) {
+        let mut errors = Vec::new();
+        let mut choose = None;
+        panels::place_panels_ui(
+            ui,
+            &mut self.core.extensions,
+            place,
+            &mut |why| errors.push(why),
+            &mut |target| choose = Some(target),
+        );
+        for why in errors {
+            self.core.messages.fail(why);
         }
-        let actions = panels::draw(ui, &format!("{id}/{panel}"), view, layout);
-        for action in actions {
-            let result = match action {
-                panels::Action::Changed { control, value } => self
-                    .core
-                    .extensions
-                    .panel_changed(id, panel, &control, value),
-                panels::Action::Clicked { control } => {
-                    self.core.extensions.panel_clicked(id, panel, &control)
-                }
-                panels::Action::Choose {
-                    control,
-                    folder,
-                    extensions,
-                } => {
-                    self.extension_dialog(PathTarget::Control {
-                        extension: id.to_string(),
-                        panel: panel.to_string(),
-                        control,
-                        folder,
-                        extensions,
-                    });
-                    Ok(())
-                }
-            };
-            if let Err(why) = result {
-                self.core.messages.fail(why);
-            }
+        if let Some(target) = choose {
+            self.extension_dialog(target);
         }
     }
 

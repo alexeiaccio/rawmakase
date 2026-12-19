@@ -187,10 +187,11 @@ A panel of host-drawn controls the program fills ([protocol](protocol.md#panels)
 | `title` | The panel's title |
 | `place` | `develop` (Develop's right column), `library` (the Library's right column), `window` (a window of its own), `preferences` (the extension's page) or `generator` (the drawer of the tool of the [`[[retouch-generator]]`](#retouch-generator) that names it) |
 
-This release draws a `generator` panel in its generator's tool drawer, and every
-other panel on the extension's page in Preferences > Extensions, whatever its
-`place`; the other places are checked and will be drawn once an extension that
-uses them is built.
+A `preferences` panel is drawn on the extension's page in Preferences >
+Extensions, a `develop` panel in Develop's right panel under the adjustments,
+and a `library` panel in the Library's right panel under its sections, each as
+a section titled `title`. A `generator` panel is drawn in its generator's tool
+drawer. A `window` place is checked and not drawn yet.
 
 ## `[[control-adapter]]`
 

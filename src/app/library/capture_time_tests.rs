@@ -184,7 +184,7 @@ fn shots_of_edit_capture_time() -> anyhow::Result<()> {
         |e, ctx| {
             crate::app::ui::shots::panel(ctx, 300., |ui| {
                 ui.set_height(880.);
-                e.library_host().unwrap().info_panel(ui, |_| {});
+                e.library_host().unwrap().info_panel(ui, |_| {}, |_| {});
             });
         },
     );

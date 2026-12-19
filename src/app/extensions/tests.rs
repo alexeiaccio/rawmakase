@@ -438,6 +438,47 @@ fn a_command_runs_with_its_settings_its_panel_and_what_it_reads() {
 }
 
 #[test]
+fn a_develop_placed_panel_draws_in_the_right_panel() {
+    let mut f = fixture(&["a.png"]);
+    let manifest = include_str!("../../../extensions/example/rawmakase-extension.toml")
+        .replace("place = \"preferences\"", "place = \"develop\"");
+    rewrite_manifest(&f, &manifest, 2);
+    let e = &mut f.editor;
+    e.core.extensions.reload_changed_folders();
+    e.sync_extension_commands();
+    let a = f.photos[0].clone();
+    open(e, &a);
+    e.context.enable_accesskit();
+    window_frame(e, Vec::new());
+    pump(e, "the develop panel", |e, _| {
+        e.core
+            .extensions
+            .panel(ID, "note")
+            .is_some_and(|p| p.opened && !p.waiting && !p.controls.is_empty())
+    });
+}
+
+#[test]
+fn a_library_placed_panel_draws_in_the_right_panel() {
+    let mut f = fixture(&["a.png"]);
+    let manifest = include_str!("../../../extensions/example/rawmakase-extension.toml")
+        .replace("place = \"preferences\"", "place = \"library\"");
+    rewrite_manifest(&f, &manifest, 2);
+    let e = &mut f.editor;
+    e.core.extensions.reload_changed_folders();
+    e.sync_extension_commands();
+    e.core.module = Module::Library;
+    e.context.enable_accesskit();
+    window_frame(e, Vec::new());
+    pump(e, "the library panel", |e, _| {
+        e.core
+            .extensions
+            .panel(ID, "note")
+            .is_some_and(|p| p.opened && !p.waiting && !p.controls.is_empty())
+    });
+}
+
+#[test]
 fn a_proposal_applies_to_the_photos_still_as_read_and_refuses_the_rest() {
     let mut f = fixture(&["a.png", "b.png", "c.png"]);
     let e = &mut f.editor;

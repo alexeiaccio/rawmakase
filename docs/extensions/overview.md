@@ -394,8 +394,10 @@ open photo is made and seen rather than refused behind a dialog.
 `extensions.json`, sent in `hello` and, when changed, as `setting-changed`. A
 change is committed once: a slider or number when it is let go or a value
 typed into it lands, a text field on Enter or when it loses focus.
-**Panels** are drawn on the extension's page from the controls its program
-returns.
+**Panels** are drawn from the controls its program returns: on the extension's
+page in Preferences for `place = "preferences"`, as collapsible sections in
+Develop's right panel for `place = "develop"` and in the Library's right panel
+for `place = "library"`, and in its generator's drawer for `place = "generator"`.
 
 **Mask generators** add tiles to the Masking drawer, beside Subject, Sky and
 Background, and to a mask's Add, Subtract and Intersect menus. A tile asks its
