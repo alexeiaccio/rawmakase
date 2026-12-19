@@ -479,6 +479,26 @@ fn a_library_placed_panel_draws_in_the_right_panel() {
 }
 
 #[test]
+fn a_library_collections_placed_panel_draws_in_the_sidebar() {
+    let mut f = fixture(&["a.png"]);
+    let manifest = include_str!("../../../extensions/example/rawmakase-extension.toml")
+        .replace("place = \"preferences\"", "place = \"library-collections\"");
+    rewrite_manifest(&f, &manifest, 2);
+    let e = &mut f.editor;
+    e.core.extensions.reload_changed_folders();
+    e.sync_extension_commands();
+    e.core.module = Module::Library;
+    e.context.enable_accesskit();
+    window_frame(e, Vec::new());
+    pump(e, "the collections panel", |e, _| {
+        e.core
+            .extensions
+            .panel(ID, "note")
+            .is_some_and(|p| p.opened && !p.waiting && !p.controls.is_empty())
+    });
+}
+
+#[test]
 fn a_proposal_applies_to_the_photos_still_as_read_and_refuses_the_rest() {
     let mut f = fixture(&["a.png", "b.png", "c.png"]);
     let e = &mut f.editor;

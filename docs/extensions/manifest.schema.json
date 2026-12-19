@@ -795,6 +795,11 @@
           "type": "string"
         },
         {
+          "const": "library-collections",
+          "description": "Under the Library's Collections panel on the left.",
+          "type": "string"
+        },
+        {
           "const": "window",
           "description": "A window of the extension's own.",
           "type": "string"

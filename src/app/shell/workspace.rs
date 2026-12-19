@@ -1877,6 +1877,8 @@ impl Editor {
     pub(super) fn library_left_panel(&mut self, ui: &mut egui::Ui) -> crate::app::library::Action {
         let palette = theme::palette(ui.ctx());
         let mut action = crate::app::library::Action::None;
+        let mut panel_errors = Vec::new();
+        let mut panel_choose = None;
         egui::Panel::left("library-sidebar")
             .default_size(260.)
             .min_size(LIBRARY_SIDEBAR_MIN)
@@ -2010,8 +2012,22 @@ impl Editor {
                 if export && !busy && can_export {
                     self.open_export_dialog();
                 }
-                if let Some(mut library) = self.library_host() {
-                    action.then(library.sidebar(ui));
+                self.sync_library_ui();
+                let core = &mut *self.core;
+                let extensions = &mut core.extensions;
+                let library = core.library.as_deref_mut();
+                let library_ui = self.library_ui.as_deref_mut();
+                if let (Some(core), Some(lib_ui)) = (library, library_ui) {
+                    let mut library = crate::app::library::LibraryHost { core, ui: lib_ui };
+                    action.then(library.sidebar(ui, |ui| {
+                        crate::app::extensions::panels::place_panels_ui(
+                            ui,
+                            extensions,
+                            rawmakase_extensions::protocol::manifest::PanelPlace::LibraryCollections,
+                            &mut |why| panel_errors.push(why),
+                            &mut |target| panel_choose = Some(target),
+                        );
+                    }));
                 } else {
                     ui.add_space(space::L);
                     // On the catalog name's column.
@@ -2028,6 +2044,12 @@ impl Editor {
                         });
                 }
             });
+        for why in panel_errors {
+            self.core.messages.fail(why);
+        }
+        if let Some(target) = panel_choose {
+            self.extension_dialog(target);
+        }
         action
     }
     /// The Library's view: the grid, the Loupe with its toolbar (unless the

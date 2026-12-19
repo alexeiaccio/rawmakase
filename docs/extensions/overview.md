@@ -397,7 +397,9 @@ typed into it lands, a text field on Enter or when it loses focus.
 **Panels** are drawn from the controls its program returns: on the extension's
 page in Preferences for `place = "preferences"`, as collapsible sections in
 Develop's right panel for `place = "develop"` and in the Library's right panel
-for `place = "library"`, and in its generator's drawer for `place = "generator"`.
+for `place = "library"`, inside the Library's Collections sidebar for
+`place = "library-collections"`, and in its generator's drawer for
+`place = "generator"`.
 
 **Mask generators** add tiles to the Masking drawer, beside Subject, Sky and
 Background, and to a mask's Add, Subtract and Intersect menus. A tile asks its

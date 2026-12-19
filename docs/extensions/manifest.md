@@ -190,8 +190,10 @@ A panel of host-drawn controls the program fills ([protocol](protocol.md#panels)
 A `preferences` panel is drawn on the extension's page in Preferences >
 Extensions, a `develop` panel in Develop's right panel under the adjustments,
 and a `library` panel in the Library's right panel under its sections, each as
-a section titled `title`. A `generator` panel is drawn in its generator's tool
-drawer. A `window` place is checked and not drawn yet.
+a section titled `title`. A `library-collections` panel is drawn inside the
+Library's Collections panel under its collections. A `generator` panel is
+drawn in its generator's tool drawer. A `window` place is checked and not
+drawn yet.
 
 ## `[[control-adapter]]`
 

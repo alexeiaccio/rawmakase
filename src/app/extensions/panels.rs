@@ -183,6 +183,10 @@ pub(in crate::app) fn place_panels_ui(
         let host = &mut *host;
         let fail = &mut *fail;
         let choose = &mut *choose;
+        if place == PanelPlace::LibraryCollections {
+            panel_ui(ui, host, &id, &panel, Layout::Drawer, fail, choose);
+            continue;
+        }
         crate::app::ui::widgets::section(ui, &title, |ui| {
             panel_ui(ui, host, &id, &panel, Layout::Drawer, fail, choose);
         });

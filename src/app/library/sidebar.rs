@@ -196,7 +196,7 @@ impl<C: DerefMut<Target = LibraryCore>, U: DerefMut<Target = LibraryUi>> Library
         self.sidebar_trees().collections.clone()
     }
     /// The left panel's catalog, folders and collections.
-    pub(crate) fn sidebar(&mut self, ui: &mut egui::Ui) -> Action {
+    pub(crate) fn sidebar(&mut self, ui: &mut egui::Ui, extra: impl FnOnce(&mut egui::Ui)) -> Action {
         let mut action = Action::None;
         // The folder and collection trees built when the lists last changed.
         let trees = self.sidebar_trees();
@@ -594,6 +594,7 @@ impl<C: DerefMut<Target = LibraryCore>, U: DerefMut<Target = LibraryUi>> Library
                                         collection_create_menu(ui, enabled, &mut asked);
                                     });
                                 }
+                                extra(ui);
                             },
                         );
                         egui::Popup::menu(&add_collection).show(|ui| {

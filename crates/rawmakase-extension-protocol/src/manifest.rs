@@ -434,6 +434,8 @@ pub enum PanelPlace {
     Develop,
     /// The Library's right column.
     Library,
+    /// Under the Library's Collections panel on the left.
+    LibraryCollections,
     /// A window of the extension's own.
     Window,
     /// The extension's page in Preferences > Extensions.

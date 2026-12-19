@@ -5799,7 +5799,7 @@ fn the_sidebar_builds_its_trees_once_until_the_lists_change() -> Result<()> {
     let ctx = egui::Context::default();
     let frame = |library: &mut Library| {
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui));
+            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui, |_| {}));
         });
         output.textures_delta.clear();
         library
@@ -5845,7 +5845,7 @@ fn two_disks_given_one_drive_letter_show_as_two_drives() -> Result<()> {
     let ctx = egui::Context::default();
     let frame = |library: &mut Library| {
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui));
+            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui, |_| {}));
         });
         output.textures_delta.clear();
         library
@@ -5891,7 +5891,7 @@ fn a_shift_click_range_skips_a_folded_drive_known_by_its_id() -> Result<()> {
     let ctx = egui::Context::default();
     let frame = |library: &mut Library| {
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui));
+            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui, |_| {}));
         });
         output.textures_delta.clear();
         library
@@ -5958,7 +5958,7 @@ fn a_folder_located_on_another_drive_shows_under_that_drive() -> Result<()> {
     let ctx = egui::Context::default();
     let frame = |library: &mut Library| {
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui));
+            egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui, |_| {}));
         });
         output.textures_delta.clear();
         library
@@ -6075,7 +6075,7 @@ fn filter_folders_keeps_the_folders_chosen_but_finds_only_matches() -> Result<()
     let mut library = Library::load(&path, egui::Context::default())?;
     let ctx = egui::Context::default();
     let mut output = ctx.run_ui(Default::default(), |ui| {
-        egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui));
+        egui::Panel::left("sidebar").show(ui, |ui| library.sidebar(ui, |_| {}));
     });
     output.textures_delta.clear();
     let trees = library.ui.sidebar_trees.clone().unwrap();
