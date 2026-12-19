@@ -1028,6 +1028,11 @@ pub struct SourceReport {
     /// ([`ReportedNegative`]); `None`, the default, adds them as they are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub negative: Option<ReportedNegative>,
+    /// The files were replaced at their paths after the catalog imported
+    /// them: read them again. Only files the catalog already has are
+    /// renewed; none is added twice.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub renewed: bool,
 }
 
 /// The film a [`SourceReport`]'s new photos are negatives of: each gets the

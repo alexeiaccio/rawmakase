@@ -116,6 +116,9 @@ pub struct ReportDone {
     pub show: bool,
     /// The film the report says its new photos are negatives of.
     pub negative: Option<rawmakase_extensions::protocol::method::ReportedNegative>,
+    /// The reported files replaced photos the catalog already had: read them
+    /// again.
+    pub renewed: bool,
     pub result: Result<FilesAdded, RemoteError>,
 }
 

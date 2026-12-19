@@ -376,6 +376,7 @@ impl Source for Card {
                 files: vec![folder.join("a.cr3")],
                 show: true,
                 negative: None,
+                renewed: false,
             });
             told.lock()
                 .unwrap()

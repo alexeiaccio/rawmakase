@@ -75,6 +75,7 @@ impl Editor {
         let failed_catalog = location.clone();
         let show = report.show;
         let negative = report.negative;
+        let renewed = report.renewed;
         #[cfg(test)]
         let hook = self.report_hook.clone();
         crate::app::task::spawn(
@@ -117,6 +118,7 @@ impl Editor {
                         catalog: location,
                         show,
                         negative,
+                        renewed,
                         result,
                     })),
                 )));
@@ -129,6 +131,7 @@ impl Editor {
                         catalog: failed_catalog,
                         show: false,
                         negative: None,
+                        renewed: false,
                         result: Err(RemoteError::new(ErrorCode::Other("not_added".into()), why)),
                     })),
                 )));
@@ -146,6 +149,7 @@ impl Editor {
             catalog,
             show,
             negative,
+            renewed,
             result,
         } = done;
         self.core.activity.finish_dialog();
@@ -169,6 +173,19 @@ impl Editor {
         // Reading the catalog again drops a Copy Name or metadata field being
         // typed in the Library: it is saved first, and kept when it can't
         // be. A keyword being typed stays, as no photo's id changed.
+        if same && renewed {
+            let files: Vec<std::path::PathBuf> = added
+                .placed
+                .iter()
+                .filter(|(_, file)| self.catalog_photo_at(file).is_some())
+                .map(|(_, file)| file.clone())
+                .collect();
+            if let Some(library) = self.core.library.as_deref_mut() {
+                for file in files {
+                    library.file_rewritten_at(&file, None);
+                }
+            }
+        }
         if same
             && !added.added.is_empty()
             && self.commit_library_drafts()
