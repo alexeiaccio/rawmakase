@@ -239,6 +239,26 @@ impl Catalog {
             .collect();
         self.photos_among(Some(&ids))
     }
+    /// Marks `ids` as previews from an extension source, or, with `preview`
+    /// false, as imported photos again. Changes no list.
+    pub fn set_preview_only(&mut self, ids: &[PhotoId], preview: bool) -> Result<()> {
+        self.db.write(|w| {
+            for id in ids {
+                if preview {
+                    w.execute(
+                        sql!("INSERT OR IGNORE INTO preview_photos(photo) VALUES(?)"),
+                        &[id],
+                    )?;
+                } else {
+                    w.execute(
+                        sql!("DELETE FROM preview_photos WHERE photo=?"),
+                        &[id],
+                    )?;
+                }
+            }
+            Ok(())
+        })
+    }
     fn photos_among(&self, ids: Option<&[PhotoId]>) -> Result<Vec<Photo>> {
         row! {
             struct PhotoRow {
@@ -254,6 +274,7 @@ impl Catalog {
                 master: Option<PhotoId>,
                 has_lightroom_edits: bool,
                 edited: bool,
+                preview_only: bool,
             }
         }
         row! {
@@ -266,7 +287,8 @@ impl Catalog {
             None => self.db.read(
                 sql!(
                     "SELECT p.id,p.folder,p.filename,p.captured,p.rating,p.flag,p.label,p.format,p.copy_name,p.master_id,length(COALESCE(p.lightroom_develop,''))>0,
-                            p.recipe IS NOT NULL OR length(COALESCE(p.lightroom_develop,''))>0
+                            p.recipe IS NOT NULL OR length(COALESCE(p.lightroom_develop,''))>0,
+                            EXISTS(SELECT 1 FROM preview_photos v WHERE v.photo=p.id)
                      FROM photos p
                      ORDER BY p.captured,p.filename,p.id"
                 ),
@@ -278,7 +300,8 @@ impl Catalog {
                     rows.extend(self.db.read_optional::<PhotoRow>(
                         sql!(
                             "SELECT p.id,p.folder,p.filename,p.captured,p.rating,p.flag,p.label,p.format,p.copy_name,p.master_id,length(COALESCE(p.lightroom_develop,''))>0,
-                                    p.recipe IS NOT NULL OR length(COALESCE(p.lightroom_develop,''))>0
+                                    p.recipe IS NOT NULL OR length(COALESCE(p.lightroom_develop,''))>0,
+                                    EXISTS(SELECT 1 FROM preview_photos v WHERE v.photo=p.id)
                              FROM photos p WHERE p.id=?"
                         ),
                         &[id],
@@ -349,6 +372,7 @@ impl Catalog {
                 keyword_ids: keywords.remove(&r.id).unwrap_or_default(),
                 has_lightroom_edits: r.has_lightroom_edits,
                 edited: r.edited,
+                preview_only: r.preview_only,
             })
             .collect())
     }
@@ -369,7 +393,8 @@ impl Catalog {
         let folders: Vec<FolderRow> = self.db.read(
             sql!(
                 "SELECT f.id,f.root,r.original_path,f.relative_path,p.path,(SELECT count(*)
-                 FROM photos p WHERE p.folder=f.id)
+                 FROM photos p WHERE p.folder=f.id
+                   AND NOT EXISTS(SELECT 1 FROM preview_photos v WHERE v.photo=p.id))
                  FROM folders f JOIN roots r ON r.id=f.root LEFT JOIN folder_paths p ON p.folder=f.id
                  ORDER BY r.original_path,COALESCE(p.path,f.relative_path)"
             ),

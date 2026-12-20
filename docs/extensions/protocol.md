@@ -657,7 +657,7 @@ itself.
 | `adapter.operate` | `{"adapter":id,"device":id,"epoch":n,"ops":[…]}` | `{"applied":n}` |
 | `notify` | `{"level":"info"\|"warning"\|"error","text":"…"}` | `null` |
 | `status` | `{"text":"…"}` or `{"text":null}` | `null` |
-| `source.report` | `{"source":id,"scope":n,"folder":"…","files":["…"],"show":bool,"negative":film,"renewed":bool}` | `{"added":n,"photos":[{"path":"…","photo":id}],"refused":[{"path":"…","reason":r}],"converting":n}`, once the files are added |
+| `source.report` | `{"source":id,"scope":n,"folder":"…","files":["…"],"show":bool,"negative":film,"renewed":bool,"preview":bool}` | `{"added":n,"photos":[{"path":"…","photo":id}],"refused":[{"path":"…","reason":r}],"converting":n}`, once the files are added |
 
 Event: `panel-update` `{"panel":id,"controls":[…]}` replaces an open panel's
 controls unasked.

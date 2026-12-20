@@ -76,6 +76,7 @@ impl Editor {
         let show = report.show;
         let negative = report.negative;
         let renewed = report.renewed;
+        let preview = report.preview;
         #[cfg(test)]
         let hook = self.report_hook.clone();
         crate::app::task::spawn(
@@ -93,7 +94,7 @@ impl Editor {
                     crate::catalog_environment::catalogs()
                         .open(&location)
                         .and_then(|mut catalog| {
-                            catalog.import_files(
+                            let Some(added) = catalog.import_files(
                                 &report.folder,
                                 &report.files,
                                 &crate::catalog_session::new_photo_defaults(),
@@ -104,7 +105,24 @@ impl Editor {
                                     }
                                     worker_gate.begin()
                                 },
-                            )
+                            )?
+                            else {
+                                return Ok(None);
+                            };
+                            if preview || renewed {
+                                let files: Vec<&std::path::PathBuf> =
+                                    added.placed.iter().map(|(_, file)| file).collect();
+                                let ids: Vec<crate::catalog::PhotoId> = catalog
+                                    .photos()?
+                                    .into_iter()
+                                    .filter(|photo| {
+                                        files.iter().any(|file| photo.path == **file)
+                                    })
+                                    .map(|photo| photo.id)
+                                    .collect();
+                                catalog.set_preview_only(&ids, preview)?;
+                            }
+                            Ok(Some(added))
                         })
                         .map_err(|e| {
                             RemoteError::new(ErrorCode::Other("not_added".into()), format!("{e:#}"))
@@ -119,6 +137,7 @@ impl Editor {
                         show,
                         negative,
                         renewed,
+                        preview,
                         result,
                     })),
                 )));
@@ -132,6 +151,7 @@ impl Editor {
                         show: false,
                         negative: None,
                         renewed: false,
+                        preview: false,
                         result: Err(RemoteError::new(ErrorCode::Other("not_added".into()), why)),
                     })),
                 )));
@@ -150,6 +170,7 @@ impl Editor {
             show,
             negative,
             renewed,
+            preview,
             result,
         } = done;
         self.core.activity.finish_dialog();
@@ -186,8 +207,9 @@ impl Editor {
                 }
             }
         }
+        let flag_changed = (preview || renewed) && !added.placed.is_empty();
         if same
-            && !added.added.is_empty()
+            && (!added.added.is_empty() || flag_changed)
             && self.commit_library_drafts()
             && let Some(mut library) = self.library_host()
         {
@@ -235,7 +257,7 @@ impl Editor {
                 }
             }
         }
-        if !added.added.is_empty() {
+        if !added.added.is_empty() && !preview {
             let n = added.added.len();
             let s = if n == 1 { "" } else { "s" };
             self.core

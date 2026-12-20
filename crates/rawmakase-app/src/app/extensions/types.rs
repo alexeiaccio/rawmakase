@@ -119,6 +119,8 @@ pub struct ReportDone {
     /// The reported files replaced photos the catalog already had: read them
     /// again.
     pub renewed: bool,
+    /// The reported files are previews, not imported photos.
+    pub preview: bool,
     pub result: Result<FilesAdded, RemoteError>,
 }
 

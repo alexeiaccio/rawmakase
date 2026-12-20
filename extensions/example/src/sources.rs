@@ -90,6 +90,7 @@ fn watch(host: &Host, watcher: &Watcher) {
                 show: asked["show"].as_bool().unwrap_or(false),
                 negative: serde_json::from_value(asked["negative"].clone()).unwrap_or(None),
                 renewed: asked["renewed"].as_bool().unwrap_or(false),
+                preview: asked["preview"].as_bool().unwrap_or(false),
             };
             let reply = match host.report(report) {
                 Ok(reported) => serde_json::to_value(reported).expect("a reply is JSON"),

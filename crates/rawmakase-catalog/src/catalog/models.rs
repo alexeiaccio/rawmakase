@@ -24,6 +24,9 @@ pub struct Photo {
     /// It has a saved edit, RAWmakase's or Lightroom's: what Has Adjustments
     /// and the filter bar's Edited count.
     pub edited: bool,
+    /// It is a preview from an extension source, shown only in the
+    /// collections it was added to, not imported into the catalog proper.
+    pub preview_only: bool,
 }
 impl Photo {
     /// The capture time as Lightroom shows it, "29/06/2016 18:24:27.000";

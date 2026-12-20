@@ -564,3 +564,11 @@ CREATE TRIGGER IF NOT EXISTS photo_keywords_face_keywords AFTER DELETE ON photo_
 BEGIN
     DELETE FROM face_keywords WHERE photo = OLD.photo AND keyword = OLD.keyword;
 END;
+
+
+-- Photos that are only previews from an extension source: shown in their
+-- collections and grids, not in All Photographs, folders or counts until a
+-- later report renews them with their full files.
+CREATE TABLE IF NOT EXISTS preview_photos (
+    photo INTEGER PRIMARY KEY REFERENCES photos(id)
+);

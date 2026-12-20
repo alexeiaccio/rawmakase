@@ -41,6 +41,8 @@ pub struct Filters {
     pub only_missing: bool,
     /// Previous Import: only the photos the last import added, in `members`.
     pub previous_import: bool,
+    /// The chosen collection shows preview-only photos (not smart collections).
+    pub preview_collection: bool,
     pub sort: super::sort::Sort,
     pub reverse: bool,
 }
@@ -61,6 +63,7 @@ impl Default for Filters {
             enabled: true,
             only_missing: false,
             previous_import: false,
+            preview_collection: false,
             sort: Default::default(),
             reverse: false,
         }
@@ -109,6 +112,7 @@ impl Filters {
             .is_none_or(|ids| ids.contains(&p.folder))
             && ((self.collection.is_none() && !self.previous_import)
                 || self.members.contains(&p.id))
+            && (!p.preview_only || self.preview_collection)
             && (!self.only_missing || !available(&p.path))
     }
     /// Whether filtering needs the photos' facets: the Metadata filter on

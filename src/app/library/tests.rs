@@ -645,6 +645,7 @@ fn photo_cells_preserve_texture_proportions_at_different_grid_widths() {
         keyword_ids: Vec::new(),
         has_lightroom_edits: false,
         edited: false,
+        preview_only: false,
     };
     for size in [[360, 240], [160, 240], [240, 240], [360, 90]] {
         let texture = ctx.load_texture(
@@ -4210,6 +4211,7 @@ fn flag_steps_up_and_down_and_stops_at_the_ends() {
         keyword_ids: Vec::new(),
         has_lightroom_edits: false,
         edited: false,
+        preview_only: false,
     };
     assert_eq!(Edit::FlagDelta(1).values(&photo(-1)).1, 0);
     assert_eq!(Edit::FlagDelta(1).values(&photo(0)).1, 1);

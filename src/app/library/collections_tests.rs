@@ -45,6 +45,30 @@ fn parent(e: &mut Editor, id: CollectionId) -> Option<CollectionId> {
 }
 
 #[test]
+fn preview_only_photos_show_in_their_collection_not_in_all_photos_or_folders() -> Result<()> {
+    let (_d, mut e, ids) = editor_with_catalog(&["a.RAF", "b.RAF"])?;
+    let album = library(&mut e).create_collection(false, "Album", None, &ids, false)?;
+    library(&mut e)
+        .session
+        .catalog_mut_for_tests()
+        .set_preview_only(&ids, true)?;
+    library(&mut e).session.reload()?;
+    library(&mut e).filter();
+    assert!(library(&mut e).visible.is_empty());
+    assert!(library(&mut e).session.folders().is_empty());
+    library(&mut e).select_collection(album);
+    assert_eq!(library(&mut e).visible.len(), 2);
+    library(&mut e)
+        .session
+        .catalog_mut_for_tests()
+        .set_preview_only(&ids[..1], false)?;
+    library(&mut e).session.reload()?;
+    assert_eq!(library(&mut e).session.folders().len(), 1);
+    assert_eq!(library(&mut e).session.folders()[0].count, 1);
+    Ok(())
+}
+
+#[test]
 fn collections_and_sets_are_made_renamed_moved_and_deleted_with_undo() -> Result<()> {
     let (_d, mut e, ids) = editor_with_catalog(&["a.RAF", "b.RAF", "c.RAF"])?;
     let picked = sorted(ids[..2].to_vec());

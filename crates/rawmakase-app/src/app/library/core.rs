@@ -1217,6 +1217,12 @@ impl LibraryCore {
             self.filters.reverse = reverse;
         }
         self.follow_keyword_names();
+        self.filters.preview_collection = self.filters.collection.is_some_and(|id| {
+            self.session
+                .collections()
+                .iter()
+                .any(|c| c.id == id && c.kind != crate::catalog::CollectionKind::Smart)
+        });
         // What the order needs from the catalog, read once until it changes.
         let sort = self.filters.sort;
         // A custom order is read again each time: a drag or Undo changes it.

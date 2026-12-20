@@ -1033,6 +1033,11 @@ pub struct SourceReport {
     /// renewed; none is added twice.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub renewed: bool,
+    /// The files are only previews: the catalog keeps them for the source's
+    /// collections and grids without counting them as imported photos until
+    /// a later report renews them with their full files.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub preview: bool,
 }
 
 /// The film a [`SourceReport`]'s new photos are negatives of: each gets the

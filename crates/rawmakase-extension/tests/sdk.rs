@@ -377,6 +377,7 @@ impl Source for Card {
                 show: true,
                 negative: None,
                 renewed: false,
+                preview: false,
             });
             told.lock()
                 .unwrap()

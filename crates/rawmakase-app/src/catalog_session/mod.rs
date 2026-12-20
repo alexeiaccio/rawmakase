@@ -167,6 +167,20 @@ pub struct Opened {
     pub upgraded: Option<crate::catalog::Upgraded>,
 }
 
+/// Counts photos per folder: those shown (preview-only photos excluded) and
+/// all photos, to hide folders that hold only previews.
+fn folder_counts(photos: &[Photo]) -> (HashMap<FolderId, usize>, HashMap<FolderId, usize>) {
+    let mut counts: HashMap<FolderId, usize> = HashMap::new();
+    let mut total: HashMap<FolderId, usize> = HashMap::new();
+    for photo in photos {
+        *total.entry(photo.folder).or_default() += 1;
+        if !photo.preview_only {
+            *counts.entry(photo.folder).or_default() += 1;
+        }
+    }
+    (counts, total)
+}
+
 impl CatalogSession {
     /// The catalog, to read. No method of [`Catalog`] that takes `&self` writes
     /// it (`export_catalog` writes another catalog), except the test-support
@@ -710,12 +724,13 @@ impl CatalogSession {
         }
         self.photos.extend(new);
         self.sort_photos_by_capture_time();
-        let mut counts: HashMap<FolderId, usize> = HashMap::new();
-        for photo in &self.photos {
-            *counts.entry(photo.folder).or_default() += 1;
-        }
+        let (mut counts, total) = folder_counts(&self.photos);
+        folders.retain(|folder| {
+            total.get(&folder.id).copied().unwrap_or(0) == 0
+                || counts.contains_key(&folder.id)
+        });
         for folder in &mut folders {
-            folder.count = counts.get(&folder.id).copied().unwrap_or(0);
+            folder.count = counts.remove(&folder.id).unwrap_or(0);
         }
         self.folders = folders;
         self.roots = roots;
@@ -738,13 +753,16 @@ impl CatalogSession {
         let mut photos = self.catalog.photos()?;
         photos.retain(|p| !crate::storage::is_hidden(Path::new(&p.filename)));
         let mut folders = self.catalog.folders()?;
+        let all_folders = folders.len();
         // One pass over the photos: a large catalog has thousands of folders.
-        let mut counts: HashMap<FolderId, usize> = HashMap::new();
-        for photo in &photos {
-            *counts.entry(photo.folder).or_default() += 1;
-        }
+        let (mut counts, total) = folder_counts(&photos);
+        folders.retain(|folder| {
+            total.get(&folder.id).copied().unwrap_or(0) == 0
+                || counts.contains_key(&folder.id)
+        });
+        let kept_folders = folders.len();
         for folder in &mut folders {
-            folder.count = counts.get(&folder.id).copied().unwrap_or(0);
+            folder.count = counts.remove(&folder.id).unwrap_or(0);
         }
         let collections = self.catalog.collections()?;
         let target_collection = self.catalog.target_collection()?;
@@ -753,7 +771,11 @@ impl CatalogSession {
         for members in collection_photos.values_mut() {
             members.retain(|id| ids.contains(id));
         }
-        let roots = self.catalog.roots()?;
+        let mut roots = self.catalog.roots()?;
+        if kept_folders < all_folders {
+            let with_folders: HashSet<RootId> = folders.iter().map(|f| f.root).collect();
+            roots.retain(|(id, ..)| with_folders.contains(id));
+        }
         let overrides = self.catalog.overrides()?;
         let previous_import = (self.catalog.previous_import()?.into_iter())
             .filter(|id| ids.contains(id))
